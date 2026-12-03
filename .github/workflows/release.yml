@@ -1,0 +1,189 @@
+name: Build & Release Mercury
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      wmgl_ref:
+        description: 'WineMetalGL git tag or ref to build from'
+        required: true
+        default: 'winemetalgl-4.4.1'
+        type: string
+      mod_version:
+        description: 'Mercury base version (used for manual builds)'
+        required: true
+        default: '0.2.0'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mercury-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WMGL_DEFAULT_REF: winemetalgl-4.4.1
+  LWJGL_GLFW_VERSION: 3.4.1
+  LWJGL_GLFW_SHA256: 3a07ecaf898077ddc12bd77d1ab681f1ea368a0cb28e8ac6dd12596dfafb96ac
+  LWJGL_SDL_VERSION: 3.4.3
+  LWJGL_SDL_SHA256: 1c338a23271d92e7884af03c06ac57decb1494a35798249f46b98b299416db3d
+  FABRIC_LOADER_VERSION: 0.20.1
+  FABRIC_LOADER_SHA256: d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+
+jobs:
+  build:
+    name: Build universal JAR (macOS arm64)
+    runs-on: macos-15
+    steps:
+      - name: Check out Mercury
+        uses: actions/checkout@v4
+
+      - name: Resolve WineMetalGL ref and Mercury version
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            wmgl_ref="${{ inputs.wmgl_ref }}"
+            mod_ver="${{ inputs.mod_version }}"
+            echo "wmgl_ref=${wmgl_ref}" >> "$GITHUB_OUTPUT"
+            echo "mod_version=${mod_ver}" >> "$GITHUB_OUTPUT"
+            echo "full_version=" >> "$GITHUB_OUTPUT"
+          else
+            tag="${GITHUB_REF_NAME#v}"
+            echo "full_version=${tag}" >> "$GITHUB_OUTPUT"
+            if [[ "$tag" == *"+wmgl"* ]]; then
+              wmgl_ver="${tag#*+wmgl}"
+              echo "wmgl_ref=winemetalgl-${wmgl_ver}" >> "$GITHUB_OUTPUT"
+            else
+              echo "wmgl_ref=${WMGL_DEFAULT_REF}" >> "$GITHUB_OUTPUT"
+            fi
+            echo "mod_version=${tag%%+*}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out pinned WineMetalGL (${{ steps.meta.outputs.wmgl_ref }})
+        uses: actions/checkout@v4
+        with:
+          repository: metalsharp/WineMetalGL
+          ref: ${{ steps.meta.outputs.wmgl_ref }}
+          path: _deps/WineMetalGL
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install native build dependencies
+        run: |
+          brew install cmake ninja sdl3 glfw
+
+      - name: Fetch and verify pinned LWJGL and Fabric Loader JARs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _deps/jars
+
+          curl -fsSL -o _deps/jars/lwjgl-glfw-natives-macos-arm64.jar \
+            "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/${LWJGL_GLFW_VERSION}/lwjgl-glfw-${LWJGL_GLFW_VERSION}-natives-macos-arm64.jar"
+          curl -fsSL -o _deps/jars/lwjgl-sdl-natives-macos-arm64.jar \
+            "https://libraries.minecraft.net/org/lwjgl/lwjgl-sdl/${LWJGL_SDL_VERSION}/lwjgl-sdl-${LWJGL_SDL_VERSION}-natives-macos-arm64.jar"
+          curl -fsSL -o _deps/jars/fabric-loader.jar \
+            "https://maven.fabricmc.net/net/fabricmc/fabric-loader/${FABRIC_LOADER_VERSION}/fabric-loader-${FABRIC_LOADER_VERSION}.jar"
+
+          cat <<EOF | shasum -a 256 -c -
+          ${LWJGL_GLFW_SHA256}  _deps/jars/lwjgl-glfw-natives-macos-arm64.jar
+          ${LWJGL_SDL_SHA256}  _deps/jars/lwjgl-sdl-natives-macos-arm64.jar
+          ${FABRIC_LOADER_SHA256}  _deps/jars/fabric-loader.jar
+          EOF
+
+      - name: Build Mercury universal JAR
+        id: build
+        shell: bash
+        env:
+          WMGL_REPO_DIR: ${{ github.workspace }}/_deps/WineMetalGL
+          LWJGL_GLFW_JAR: ${{ github.workspace }}/_deps/jars/lwjgl-glfw-natives-macos-arm64.jar
+          LWJGL_SDL_JAR: ${{ github.workspace }}/_deps/jars/lwjgl-sdl-natives-macos-arm64.jar
+          FABRIC_LOADER_JAR: ${{ github.workspace }}/_deps/jars/fabric-loader.jar
+          MOD_VERSION: ${{ steps.meta.outputs.mod_version }}
+          VERSION: ${{ steps.meta.outputs.full_version }}
+        run: |
+          set -euo pipefail
+          ./build.sh
+          jar_path=$(ls build/mercury-*.jar | head -n 1)
+          jar_name=$(basename "$jar_path")
+          echo "jar_path=${jar_path}" >> "$GITHUB_OUTPUT"
+          echo "jar_name=${jar_name}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify packaged JAR contents and arm64 dylibs
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="${{ steps.build.outputs.jar_path }}"
+          verify_dir="$(mktemp -d)"
+          trap 'rm -rf "$verify_dir"' EXIT
+
+          unzip -q "$jar" -d "$verify_dir"
+
+          # Verify metadata, NeoForge service descriptor, icon, and LGPL license bundle
+          test -f "$verify_dir/fabric.mod.json"
+          test -f "$verify_dir/assets/mercury/icon.png"
+          test -f "$verify_dir/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper"
+          test -f "$verify_dir/META-INF/licenses/winemetalgl/LICENSE"
+          grep -q 'Automatic-Module-Name: dev.mercury.loader' "$verify_dir/META-INF/MANIFEST.MF"
+          grep -q 'FMLModType: LIBRARY' "$verify_dir/META-INF/MANIFEST.MF"
+
+          # Verify all 6 dylibs are arm64, signed, and libwinemetalgl does not link OpenGL.framework
+          for lib in libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib; do
+            f="$verify_dir/natives/macos-arm64/$lib"
+            test -f "$f"
+            test "$(lipo -archs "$f")" = "arm64"
+            codesign --verify "$f"
+          done
+          if otool -L "$verify_dir/natives/macos-arm64/libwinemetalgl.dylib" | grep -q OpenGL.framework; then
+            echo "ERROR: libwinemetalgl.dylib links OpenGL.framework" >&2
+            exit 1
+          fi
+
+          # Generate SHA256SUMS alongside the JAR
+          (cd build && shasum -a 256 "${{ steps.build.outputs.jar_name }}" > SHA256SUMS)
+          cat build/SHA256SUMS
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mercury-${{ steps.meta.outputs.wmgl_ref }}
+          path: |
+            ${{ steps.build.outputs.jar_path }}
+            build/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          wmgl_commit=$(git -C _deps/WineMetalGL rev-parse --short HEAD)
+          cat > build/RELEASE_NOTES.md <<EOF
+          Universal **Fabric + NeoForge** JAR for Apple Silicon Macs (macOS 15+).
+
+          ### Provenance
+          - **WineMetalGL:** \`${{ steps.meta.outputs.wmgl_ref }}\` (\`${wmgl_commit}\`) from [metalsharp/WineMetalGL](https://github.com/metalsharp/WineMetalGL)
+          - **LWJGL GLFW natives:** \`${LWJGL_GLFW_VERSION}\` (macOS arm64, GLFW 3.5.0)
+          - **LWJGL SDL3 natives:** \`${LWJGL_SDL_VERSION}\` (macOS arm64)
+
+          ### Requirements
+          - Apple Silicon Mac on macOS 15.0+
+          - Mojang's Java runtime (default in Prism Launcher / Official Launcher) or Azul Zulu (default in Modrinth App)
+          - Fabric Loader ≥ 0.14.0 or NeoForge (1.21.1+ / 26.x+)
+          EOF
+
+          gh release create "${GITHUB_REF_NAME}" \
+            "${{ steps.build.outputs.jar_path }}" \
+            build/SHA256SUMS \
+            --title "Mercury ${GITHUB_REF_NAME}" \
+            --notes-file build/RELEASE_NOTES.md

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "mercury",
+  "version": "${version}",
+  "name": "Mercury",
+  "description": "Improves performance and shader support on Apple Silicon Macs through OpenGL 4.6 over Metal",
+  "authors": ["pparanoiidd"],
+  "contact": {
+    "homepage": "https://github.com/pparanoiidd/mercury",
+    "sources": "https://github.com/pparanoiidd/mercury",
+    "issues": "https://github.com/pparanoiidd/mercury/issues"
+  },
+  "license": "LGPL-3.0-or-later",
+  "icon": "assets/mercury/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": ["dev.mercury.fabric.MercuryFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "java": ">=17"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "WineMetalGL": "https://github.com/metalsharp/WineMetalGL"
+      },
+      "update_checker": false
+    }
+  }
+}
