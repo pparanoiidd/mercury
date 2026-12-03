@@ -2,7 +2,7 @@
 
 # Mercury
 
-Mercury is a mod for **Fabric** and **NeoForge** that improves Minecraft performance and shader support on Apple Silicon Macs by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
+Mercury is a mod for **Fabric**, **NeoForge**, and **Forge** that improves Minecraft performance and shader support on Apple Silicon Macs by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
 
 - Completely compatible with **Sodium**, **Iris (shaders)**, and other rendering mods.
 - **Modpack-safe:** on Windows, Linux, Intel Macs, or older macOS versions, Mercury just does nothing.
@@ -21,7 +21,7 @@ To confirm Mercury is active, open the **F3** debug screen (or `logs/latest.log`
 ## Compatibility
 
 - Apple Silicon Mac running **macOS 15.0 (2024) or newer**
-- **Mod loaders:** **Fabric Loader 0.14.0+** or **NeoForge** (1.21.1+ / 26.x+)
+- **Mod loaders:** **Fabric Loader 0.14.0+**, **NeoForge** (1.21.1+ / 26.x+), or **Forge** (1.20.1)
 - **Java:** Java 17+ using a runtime that allows ad-hoc-signed libraries (likely have already):
   - **Mojang's Java runtime** (default in Prism Launcher and the Official Launcher)
   - **Azul Zulu** (default in Modrinth App)

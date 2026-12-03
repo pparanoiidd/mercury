@@ -128,10 +128,12 @@ jobs:
 
           unzip -q "$jar" -d "$verify_dir"
 
-          # Verify metadata, NeoForge service descriptor, icon, and LGPL license bundle
+          # Verify metadata, NeoForge/Forge service descriptors, icon, and LGPL license bundle
           test -f "$verify_dir/fabric.mod.json"
           test -f "$verify_dir/assets/mercury/icon.png"
           test -f "$verify_dir/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper"
+          test -f "$verify_dir/META-INF/services/net.minecraftforge.fml.loading.ImmediateWindowProvider"
+          test -f "$verify_dir/META-INF/services/net.minecraftforge.forgespi.locating.IDependencyLocator"
           test -f "$verify_dir/META-INF/licenses/winemetalgl/LICENSE"
           grep -q 'Automatic-Module-Name: dev.mercury.loader' "$verify_dir/META-INF/MANIFEST.MF"
           grep -q 'FMLModType: LIBRARY' "$verify_dir/META-INF/MANIFEST.MF"
@@ -169,7 +171,7 @@ jobs:
           set -euo pipefail
           wmgl_commit=$(git -C _deps/WineMetalGL rev-parse --short HEAD)
           cat > build/RELEASE_NOTES.md <<EOF
-          Universal **Fabric + NeoForge** JAR for Apple Silicon Macs (macOS 15+).
+          Universal **Fabric + NeoForge + Forge** JAR for Apple Silicon Macs (macOS 15+).
 
           ### Provenance
           - **WineMetalGL:** \`${{ steps.meta.outputs.wmgl_ref }}\` (\`${wmgl_commit}\`) from [metalsharp/WineMetalGL](https://github.com/metalsharp/WineMetalGL)
@@ -179,7 +181,7 @@ jobs:
           ### Requirements
           - Apple Silicon Mac on macOS 15.0+
           - Mojang's Java runtime (default in Prism Launcher / Official Launcher) or Azul Zulu (default in Modrinth App)
-          - Fabric Loader ≥ 0.14.0 or NeoForge (1.21.1+ / 26.x+)
+          - Fabric Loader ≥ 0.14.0, NeoForge (1.21.1+ / 26.x+), or Forge (1.20.1)
           EOF
 
           gh release create "${GITHUB_REF_NAME}" \

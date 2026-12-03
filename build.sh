@@ -98,11 +98,15 @@ JAR_PATH="$OUT_DIR/mercury-$FINAL_VERSION.jar"
 rm -rf "$STUBS_DIR" "$STAGE_DIR"
 mkdir -p "$STUBS_DIR" "$NATIVES_DIR" "$STAGE_DIR/META-INF/services"
 
-echo "==> Compiling compile-only NeoForge SPI stub"
+echo "==> Compiling compile-only loader API stubs"
 "$JAVAC" \
     --release 17 \
     -d "$STUBS_DIR" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/earlywindow/GraphicsBootstrapper.java"
+    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/earlywindow/GraphicsBootstrapper.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/fml/loading/ImmediateWindowProvider.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModFile.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModProvider.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IDependencyLocator.java"
 
 echo "==> Compiling Java sources (--release 17) using $JAVAC"
 "$JAVAC" \
@@ -111,12 +115,13 @@ echo "==> Compiling Java sources (--release 17) using $JAVAC"
     -d "$STAGE_DIR" \
     "$SCRIPT_DIR/src/main/java/dev/mercury/MercuryBootstrap.java" \
     "$SCRIPT_DIR/src/main/java/dev/mercury/fabric/MercuryFabric.java" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/neoforge/MercuryNeoForge.java"
+    "$SCRIPT_DIR/src/main/java/dev/mercury/neoforge/MercuryNeoForge.java" \
+    "$SCRIPT_DIR/src/main/java/dev/mercury/forge/MercuryForgeEarlyWindow.java" \
+    "$SCRIPT_DIR/src/main/java/dev/mercury/forge/MercuryForgeLocator.java"
 
-echo "==> Staging resources, metadata, and NeoForge service descriptor (version $FINAL_VERSION)"
+echo "==> Staging resources, metadata, and service descriptors (version $FINAL_VERSION)"
 sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/fabric.mod.json" > "$STAGE_DIR/fabric.mod.json"
-cp "$SCRIPT_DIR/src/main/resources/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper" \
-    "$STAGE_DIR/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper"
+cp "$SCRIPT_DIR/src/main/resources/META-INF/services/"* "$STAGE_DIR/META-INF/services/"
 if [ -d "$SCRIPT_DIR/src/main/resources/assets" ]; then
     cp -R "$SCRIPT_DIR/src/main/resources/assets" "$STAGE_DIR/assets"
 fi
@@ -193,4 +198,4 @@ rm -f "$JAR_PATH"
 "$JAR" --create --file "$JAR_PATH" --manifest="$MANIFEST_FILE" -C "$STAGE_DIR" .
 
 ls -lh "$JAR_PATH"
-echo "==> Done! Drop $JAR_PATH into any Fabric or NeoForge instance's mods/ folder."
+echo "==> Done! Drop $JAR_PATH into any Fabric, NeoForge, or Forge instance's mods/ folder."
