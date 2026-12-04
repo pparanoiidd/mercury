@@ -2,7 +2,7 @@
 
 # Mercury
 
-Mercury is a mod for **Fabric**, **NeoForge**, and **Forge** that improves Minecraft performance and shader support on Apple Silicon Macs by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
+Mercury is a mod for Fabric, NeoForge, and Forge that improves Minecraft performance and shader support on Apple Silicon Macs by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
 
 - Completely compatible with **Sodium**, **Iris (shaders)**, and other rendering mods.
 - **Modpack-safe:** on Windows, Linux, Intel Macs, or older macOS versions, Mercury just does nothing.
@@ -21,10 +21,10 @@ To confirm Mercury is active, open the **F3** debug screen (or `logs/latest.log`
 ## Compatibility
 
 - Apple Silicon Mac running **macOS 15.0 (2024) or newer**
-- **Mod loaders:** **Fabric Loader 0.14.0+**, **NeoForge** (1.21.1+ / 26.x+), or **Forge** (1.20.1)
+- **Mod loaders:** Fabric Loader 0.14.0+, NeoForge (1.21.1+ / 26.x+), or Forge (1.20.1, **requires Forge 47.4.12+**)
 - **Java:** Java 17+ using a runtime that allows ad-hoc-signed libraries (likely have already):
-  - **Mojang's Java runtime** (default in Prism Launcher and the Official Launcher)
-  - **Azul Zulu** (default in Modrinth App)
+  - Mojang's Java runtime (default in Prism Launcher and the Official Launcher)
+  - Azul Zulu (default in Modrinth App)
 
 ---
 
@@ -32,8 +32,9 @@ To confirm Mercury is active, open the **F3** debug screen (or `logs/latest.log`
 
 If F3 still shows OpenGL 4.1, search `logs/latest.log` for `[Mercury]`:
 
-- **`Current Java runtime blocked loading native libraries`** — switch your instance's Java runtime to Mojang's runtime or Azul Zulu.
-- **`Existing org.lwjgl.*.libname JVM arguments detected`** — remove any manual `-Dorg.lwjgl.*.libname` flags from your launcher's JVM arguments.
+- `Current Java runtime blocked loading native libraries` — switch your instance's Java runtime to Mojang's runtime or Azul Zulu.
+- `Existing org.lwjgl.*.libname JVM arguments detected` — remove any manual `-Dorg.lwjgl.*.libname` flags from your launcher's JVM arguments.
+- `Forge's early window already initialized Apple OpenGL` — update Forge to 47.4.12+ (or set `earlyWindowControl = false` in `config/fml.toml`).
 
 Optional environment variables:
 

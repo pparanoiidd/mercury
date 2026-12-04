@@ -181,7 +181,7 @@ jobs:
           ### Requirements
           - Apple Silicon Mac on macOS 15.0+
           - Mojang's Java runtime (default in Prism Launcher / Official Launcher) or Azul Zulu (default in Modrinth App)
-          - Fabric Loader ≥ 0.14.0, NeoForge (1.21.1+ / 26.x+), or Forge (1.20.1)
+          - Fabric Loader ≥ 0.14.0, NeoForge (1.21.1+ / 26.x+), or Forge (1.20.1, 47.4.12+)
           EOF
 
           gh release create "${GITHUB_REF_NAME}" \

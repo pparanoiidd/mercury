@@ -12,7 +12,11 @@ import java.util.function.Consumer;
 
 /**
  * Fallback Forge 1.20.1 hook for instances where earlyWindowControl=false in fml.toml.
- * No-op when {@link MercuryForgeEarlyWindow} has already initialized Mercury.
+ *
+ * On Forge 47.4.12+, {@link MercuryForgeEarlyWindow} already initializes Mercury before
+ * Forge opens its early splash window, making this a no-op. On Forge < 47.4.12 with
+ * earlyWindowControl=true, Forge has already loaded Apple OpenGL, so this logs a clear
+ * warning instead of printing a misleading success message.
  */
 public final class MercuryForgeLocator implements IDependencyLocator {
     @Override
@@ -31,11 +35,39 @@ public final class MercuryForgeLocator implements IDependencyLocator {
 
     @Override
     public void initArguments(Map<String, ?> arguments) {
+        if (MercuryBootstrap.isInitialized()
+            || !MercuryBootstrap.isSupportedHost()
+            || !MercuryBootstrap.hasWindowingBackend()) {
+            return;
+        }
+        if (isEarlyWindowEnabled()) {
+            MercuryBootstrap.warn(
+                "Forge's early window already initialized Apple OpenGL before Mercury could load. " +
+                "Update Forge to 47.4.12+ (or set earlyWindowControl = false in config/fml.toml) to enable Mercury."
+            );
+            return;
+        }
         MercuryBootstrap.initialize("Forge", Path.of(".mercury-cache"));
     }
 
     @Override
     public boolean isValid(IModFile modFile) {
         return false;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean isEarlyWindowEnabled() {
+        Class<?> fmlConfig = MercuryBootstrap.findClass("net.minecraftforge.fml.loading.FMLConfig");
+        Class<?> configValue = MercuryBootstrap.findClass("net.minecraftforge.fml.loading.FMLConfig$ConfigValue");
+        if (fmlConfig == null || configValue == null || !configValue.isEnum()) {
+            return false;
+        }
+        try {
+            Object earlyWindowKey = Enum.valueOf((Class<? extends Enum>) configValue, "EARLY_WINDOW_CONTROL");
+            Object result = fmlConfig.getMethod("getBoolConfigValue", configValue).invoke(null, earlyWindowKey);
+            return Boolean.TRUE.equals(result);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }

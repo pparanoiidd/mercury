@@ -57,6 +57,19 @@ public final class MercuryBootstrap {
     private MercuryBootstrap() {
     }
 
+    public static boolean isInitialized() {
+        return INITIALIZED.get();
+    }
+
+    public static boolean isSupportedHost() {
+        return isSupportedPlatform() && !isDisabledByEnv();
+    }
+
+    public static boolean hasWindowingBackend() {
+        return hasClasspathResource("org/lwjgl/glfw/GLFW.class")
+            || hasClasspathResource("org/lwjgl/sdl/SDLVideo.class");
+    }
+
     public static void initialize(String loaderName, Path fallbackCacheDir) {
         if (!INITIALIZED.compareAndSet(false, true)) {
             return;
@@ -144,7 +157,7 @@ public final class MercuryBootstrap {
         }
     }
 
-    private static Class<?> findClass(String className) {
+    public static Class<?> findClass(String className) {
         ClassLoader[] loaders = new ClassLoader[]{
             MercuryBootstrap.class.getClassLoader(),
             Thread.currentThread().getContextClassLoader(),
@@ -366,7 +379,7 @@ public final class MercuryBootstrap {
         }
     }
 
-    private static void warn(String msg) {
+    public static void warn(String msg) {
         if (!logViaSlf4j("warn", LOG_PREFIX + msg)) {
             System.err.println(LOG_PREFIX + "WARN: " + msg);
         }
