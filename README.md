@@ -2,25 +2,22 @@
 
 # Mercury
 
-Mercury is a mod for Fabric, NeoForge, and Forge that improves Minecraft performance and shader support on Apple Silicon Macs by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
+Mercury is a mod for Fabric, NeoForge, and Forge that improves performance and shader support on Apple Silicon Macs. It does that by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
 
-- Completely compatible with **Sodium**, **Iris (shaders)**, and other rendering mods.
-- **Modpack-safe:** on Windows, Linux, Intel Macs, or older macOS versions, Mercury just does nothing.
-
----
+- Completely compatible with Sodium, Iris (shaders), and other rendering mods.
+- Modpack-safe: on Windows, Linux, Intel Macs, or older macOS versions, Mercury just does nothing.
 
 ## Downloads & Installation
 
 1. Download the latest `.jar` from the [GitHub Releases](https://github.com/pparanoiidd/mercury/releases) page.
 2. Place it in your instance's `mods` folder and launch Minecraft.
 
-To confirm Mercury is active, open the **F3** debug screen (or `logs/latest.log`) and look for `4.6.0 WineMetalGL Core Profile` instead of Apple's `4.1 Metal`.
-
----
+To confirm Mercury is active, open the **F3** screen and look for `4.6.0 WineMetalGL` instead of Apple's `4.1 Metal`.
 
 ## Compatibility
 
-- Apple Silicon Mac running macOS 15.0 (2024) or newer
+- **System:** Apple Silicon Mac running macOS 15.0 (2024) or newer
+- **Java:** Java 17+ (all standard JDKs and default launcher runtimes work)
 
 ### Mod Loaders
 
@@ -29,12 +26,6 @@ To confirm Mercury is active, open the **F3** debug screen (or `logs/latest.log`
 | **Fabric**   | 1.19 - 26.x+       | Fabric Loader 0.14.0+    |
 | **NeoForge** | 1.21.1 - 26.x+     | —                        |
 | **Forge**    | 1.18.2 - 1.20.1    | Forge 47.4.12+ on 1.20.1 |
-
-- **Java:** Java 17+ using a runtime that allows ad-hoc-signed libraries (likely have already):
-  - Mojang's Java runtime (default in Prism Launcher and the Official Launcher)
-  - Azul Zulu (default in Modrinth App)
-
----
 
 ## Troubleshooting & Issues
 
@@ -50,8 +41,6 @@ Optional environment variables:
 - `WMGLHOST_CORE=/path/to/libwinemetalgl.dylib` — override the bundled WineMetalGL core for testing.
 
 Still running into problems? Open an [issue](https://github.com/pparanoiidd/mercury/issues) with your `logs/latest.log`, macOS version, and launcher.
-
----
 
 ## Building from Source
 
@@ -82,8 +71,6 @@ This compiles Mercury, builds WineMetalGL's arm64 core and GLFW/SDL3 glue, and o
 </details>
 
 Official release JARs are built reproducibly via GitHub Actions on a clean `macos-15` runner from pinned `metalsharp/WineMetalGL` tags and SHA-256-verified LWJGL/Fabric artifacts (see [`.github/workflows/release.yml`](.github/workflows/release.yml)).
-
----
 
 ## Credits & License
 

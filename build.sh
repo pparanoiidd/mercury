@@ -102,7 +102,12 @@ echo "==> Compiling compile-only loader API stubs"
 "$JAVAC" \
     --release 17 \
     -d "$STUBS_DIR" \
+    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/ILaunchContext.java" \
     "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/earlywindow/GraphicsBootstrapper.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/IModFileCandidateLocator.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/IDiscoveryPipeline.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/ModFileDiscoveryAttributes.java" \
+    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/IncompatibleFileReporting.java" \
     "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/fml/loading/ImmediateWindowProvider.java" \
     "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModFile.java" \
     "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModLocator.java"
@@ -115,6 +120,7 @@ echo "==> Compiling Java sources (--release 17) using $JAVAC"
     "$SCRIPT_DIR/src/main/java/dev/mercury/MercuryBootstrap.java" \
     "$SCRIPT_DIR/src/main/java/dev/mercury/fabric/MercuryFabric.java" \
     "$SCRIPT_DIR/src/main/java/dev/mercury/neoforge/MercuryNeoForge.java" \
+    "$SCRIPT_DIR/src/main/java/dev/mercury/neoforge/MercuryNeoForgeLocator.java" \
     "$SCRIPT_DIR/src/main/java/dev/mercury/forge/MercuryForgeEarlyWindow.java" \
     "$SCRIPT_DIR/src/main/java/dev/mercury/forge/MercuryForgeLocator.java"
 
@@ -126,6 +132,22 @@ if [ -d "$SCRIPT_DIR/src/main/resources/assets" ]; then
 fi
 cat "$SCRIPT_DIR/src/main/resources/META-INF/MANIFEST.MF" > "$MANIFEST_FILE"
 printf 'Implementation-Version: %s\n' "$FINAL_VERSION" >> "$MANIFEST_FILE"
+
+# Build metadata-only sub-JAR so Mercury and its icon appear in NeoForge's in-game Mods screen.
+META_JAR_STAGE="$OUT_DIR/neoforge-meta-stage"
+META_JAR_MANIFEST="$OUT_DIR/NEOFORGE-META-MANIFEST.MF"
+rm -rf "$META_JAR_STAGE"
+mkdir -p "$META_JAR_STAGE/META-INF"
+sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/META-INF/neoforge.mods.toml.template" \
+    > "$META_JAR_STAGE/META-INF/neoforge.mods.toml"
+cp "$SCRIPT_DIR/src/main/resources/assets/mercury/icon.png" "$META_JAR_STAGE/mercury-icon.png"
+cat > "$META_JAR_MANIFEST" <<EOF
+Manifest-Version: 1.0
+Automatic-Module-Name: dev.mercury.mod
+Implementation-Version: $FINAL_VERSION
+EOF
+"$JAR" --create --file "$STAGE_DIR/META-INF/mercury-neoforge-mod.jar" \
+    --manifest="$META_JAR_MANIFEST" -C "$META_JAR_STAGE" .
 
 REQUIRED_LIBS="libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib"
 

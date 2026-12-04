@@ -1,0 +1,18 @@
+modLoader = "lowcodefml"
+loaderVersion = "[1,)"
+license = "LGPL-3.0-or-later"
+issueTrackerURL = "https://github.com/pparanoiidd/mercury/issues"
+showAsResourcePack = false
+
+[[mods]]
+modId = "mercury"
+version = "${version}"
+displayName = "Mercury"
+displayURL = "https://github.com/pparanoiidd/mercury"
+logoFile = "mercury-icon.png"
+logoBlur = false
+authors = "pparanoiidd"
+credits = "aaf2tbz (WineMetalGL)"
+description = '''
+Improves performance and shader support on Apple Silicon Macs.
+'''
