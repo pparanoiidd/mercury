@@ -105,8 +105,7 @@ echo "==> Compiling compile-only loader API stubs"
     "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/earlywindow/GraphicsBootstrapper.java" \
     "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/fml/loading/ImmediateWindowProvider.java" \
     "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModFile.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModProvider.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IDependencyLocator.java"
+    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModLocator.java"
 
 echo "==> Compiling Java sources (--release 17) using $JAVAC"
 "$JAVAC" \

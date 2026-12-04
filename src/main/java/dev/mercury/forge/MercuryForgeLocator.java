@@ -1,8 +1,8 @@
 package dev.mercury.forge;
 
 import dev.mercury.MercuryBootstrap;
-import net.minecraftforge.forgespi.locating.IDependencyLocator;
 import net.minecraftforge.forgespi.locating.IModFile;
+import net.minecraftforge.forgespi.locating.IModLocator;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -11,21 +11,24 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Fallback Forge 1.20.1 hook for instances where earlyWindowControl=false in fml.toml.
+ * Forge IModLocator hook (1.18.2 through 1.20.1).
  *
- * On Forge 47.4.12+, {@link MercuryForgeEarlyWindow} already initializes Mercury before
- * Forge opens its early splash window, making this a no-op. On Forge < 47.4.12 with
- * earlyWindowControl=true, Forge has already loaded Apple OpenGL, so this logs a clear
- * warning instead of printing a misleading success message.
+ * - On Forge 1.18.2 / 1.19.2 (before fmlearlydisplay existed), this runs well before
+ *   Minecraft initializes LWJGL/OpenGL, enabling WineMetalGL cleanly.
+ * - On Forge 1.20.1 (47.4.12+), {@link MercuryForgeEarlyWindow} already initializes
+ *   Mercury before Forge opens its early splash window, making this a no-op.
+ * - On Forge 1.20.1 (< 47.4.12) with earlyWindowControl=true, Forge has already loaded
+ *   Apple OpenGL, so this logs a clear warning instead of a misleading success message.
  */
-public final class MercuryForgeLocator implements IDependencyLocator {
+public final class MercuryForgeLocator implements IModLocator {
     @Override
     public String name() {
         return "mercury";
     }
 
     @Override
-    public List<IModFile> scanMods(Iterable<IModFile> loadedMods) {
+    @SuppressWarnings("rawtypes")
+    public List scanMods() {
         return Collections.emptyList();
     }
 

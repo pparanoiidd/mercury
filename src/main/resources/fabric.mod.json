@@ -3,7 +3,7 @@
   "id": "mercury",
   "version": "${version}",
   "name": "Mercury",
-  "description": "Improves performance and shader support on Apple Silicon Macs through OpenGL 4.6 over Metal",
+  "description": "Improves performance and shader support on Apple Silicon Macs",
   "authors": ["pparanoiidd"],
   "contact": {
     "homepage": "https://github.com/pparanoiidd/mercury",

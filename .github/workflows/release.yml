@@ -9,7 +9,7 @@ on:
       wmgl_ref:
         description: 'WineMetalGL git tag or ref to build from'
         required: true
-        default: 'winemetalgl-4.4.1'
+        default: 'winemetalgl-4.5.0'
         type: string
       mod_version:
         description: 'Mercury base version (used for manual builds)'
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  WMGL_DEFAULT_REF: winemetalgl-4.4.1
+  WMGL_DEFAULT_REF: winemetalgl-4.5.0
   LWJGL_GLFW_VERSION: 3.4.1
   LWJGL_GLFW_SHA256: 3a07ecaf898077ddc12bd77d1ab681f1ea368a0cb28e8ac6dd12596dfafb96ac
   LWJGL_SDL_VERSION: 3.4.3
@@ -133,7 +133,7 @@ jobs:
           test -f "$verify_dir/assets/mercury/icon.png"
           test -f "$verify_dir/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper"
           test -f "$verify_dir/META-INF/services/net.minecraftforge.fml.loading.ImmediateWindowProvider"
-          test -f "$verify_dir/META-INF/services/net.minecraftforge.forgespi.locating.IDependencyLocator"
+          test -f "$verify_dir/META-INF/services/net.minecraftforge.forgespi.locating.IModLocator"
           test -f "$verify_dir/META-INF/licenses/winemetalgl/LICENSE"
           grep -q 'Automatic-Module-Name: dev.mercury.loader' "$verify_dir/META-INF/MANIFEST.MF"
           grep -q 'FMLModType: LIBRARY' "$verify_dir/META-INF/MANIFEST.MF"
@@ -181,7 +181,7 @@ jobs:
           ### Requirements
           - Apple Silicon Mac on macOS 15.0+
           - Mojang's Java runtime (default in Prism Launcher / Official Launcher) or Azul Zulu (default in Modrinth App)
-          - Fabric Loader ≥ 0.14.0, NeoForge (1.21.1+ / 26.x+), or Forge (1.20.1, 47.4.12+)
+          - Fabric (1.19+ / 26.x+, Loader ≥ 0.14.0), NeoForge (1.21.1+ / 26.x+), or Forge (1.18.2–1.20.1; 1.20.1 requires 47.4.12+)
           EOF
 
           gh release create "${GITHUB_REF_NAME}" \

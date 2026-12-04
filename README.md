@@ -20,8 +20,16 @@ To confirm Mercury is active, open the **F3** debug screen (or `logs/latest.log`
 
 ## Compatibility
 
-- Apple Silicon Mac running **macOS 15.0 (2024) or newer**
-- **Mod loaders:** Fabric Loader 0.14.0+, NeoForge (1.21.1+ / 26.x+), or Forge (1.20.1, **requires Forge 47.4.12+**)
+- Apple Silicon Mac running macOS 15.0 (2024) or newer
+
+### Mod Loaders
+
+| Mod Loader   | Minecraft Versions | Requirements             |
+| ------------ | ------------------ | ------------------------ |
+| **Fabric**   | 1.19 - 26.x+       | Fabric Loader 0.14.0+    |
+| **NeoForge** | 1.21.1 - 26.x+     | —                        |
+| **Forge**    | 1.18.2 - 1.20.1    | Forge 47.4.12+ on 1.20.1 |
+
 - **Java:** Java 17+ using a runtime that allows ad-hoc-signed libraries (likely have already):
   - Mojang's Java runtime (default in Prism Launcher and the Official Launcher)
   - Azul Zulu (default in Modrinth App)
