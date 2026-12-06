@@ -71,6 +71,11 @@ public final class MercuryBootstrap {
     }
 
     public static void initialize(String loaderName, Path fallbackCacheDir) {
+        initialize(loaderName, fallbackCacheDir, null, null, null);
+    }
+
+    public static void initialize(String loaderName, Path fallbackCacheDir, Path gameDir, String[] launchArgs,
+                                  String mcVersion) {
         if (!INITIALIZED.compareAndSet(false, true)) {
             return;
         }
@@ -84,13 +89,22 @@ public final class MercuryBootstrap {
             return;
         }
 
+        String vulkanBackend = activeVulkanBackend(gameDir, launchArgs, mcVersion);
+        if (vulkanBackend != null) {
+            log("Minecraft will render with Vulkan (Graphics API: " + vulkanBackend + "); Mercury is inactive."
+                + " Set Graphics API to \"Prefer OpenGL\" to use Mercury.");
+            return;
+        }
+
         if (hasManualLwjglOverride()) {
             log("Existing org.lwjgl.*.libname JVM arguments detected; skipping automatic setup.");
             return;
         }
 
+        // Minecraft windows via GLFW up to 26.2 and SDL3 from 26.3. LWJGL 3.4.1 (26.2) also ships
+        // lwjgl-sdl, which vanilla never uses, so only shim SDL3 when GLFW is absent.
         boolean useGlfw = hasClasspathResource("org/lwjgl/glfw/GLFW.class");
-        boolean useSdl3 = hasClasspathResource("org/lwjgl/sdl/SDLVideo.class");
+        boolean useSdl3 = !useGlfw && hasClasspathResource("org/lwjgl/sdl/SDLVideo.class");
         if (!useGlfw && !useSdl3) {
             warn("Neither LWJGL GLFW nor LWJGL SDL3 found on classpath; skipping.");
             return;
@@ -125,8 +139,104 @@ public final class MercuryBootstrap {
             applyLwjglLibrary(PROP_SDL, "SDL_LIBRARY_NAME", cacheDir.resolve(LIB_SDL3).toAbsolutePath().toString());
         }
 
-        String backendDesc = (useGlfw && useSdl3) ? "GLFW + SDL3" : (useSdl3 ? "SDL3" : "GLFW");
+        String backendDesc = useSdl3 ? "SDL3" : "GLFW";
         log("Enabled OpenGL 4.6 over Metal via WineMetalGL (" + loaderName + ", " + backendDesc + ") from " + cacheDir);
+    }
+
+    private static final String OPTIONS_KEY = "preferredGraphicsBackend:";
+    private static final Pattern MC_VERSION_PATTERN = Pattern.compile("^(\\d+)\\.(\\d+)(?=$|[.+\\-_])");
+
+    /**
+     * Returns "vulkan" or "default" when Minecraft 26.2+ will try Vulkan before OpenGL,
+     * or {@code null} when it will use OpenGL (26.2-26.3 default to OpenGL; 26.4+ defaults to Vulkan).
+     */
+    private static String activeVulkanBackend(Path gameDir, String[] args, String mcVersion) {
+        int[] v = parseMcVersion(mcVersion);
+        if (v == null || v[0] < 26 || (v[0] == 26 && v[1] < 2)) {
+            return null;
+        }
+        String backend = preferredGraphicsBackend(gameDir, args);
+        if ("vulkan".equals(backend)) {
+            return backend;
+        }
+        if ("default".equals(backend) && (v[0] > 26 || v[1] >= 4)) {
+            return backend;
+        }
+        return null;
+    }
+
+    private static String preferredGraphicsBackend(Path gameDir, String[] args) {
+        String rawCli = findArg(args, "--graphicsBackend");
+        if (rawCli != null) {
+            String cli = normalizeBackend(rawCli);
+            return cli != null ? cli : "default";
+        }
+        if (gameDir == null) {
+            return "default";
+        }
+        String value = null;
+        try (BufferedReader reader = Files.newBufferedReader(gameDir.resolve("options.txt"), StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith(OPTIONS_KEY)) {
+                    value = line.substring(OPTIONS_KEY.length()); // last line wins, like Minecraft
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+        }
+        String normalized = normalizeBackend(value);
+        return normalized != null ? normalized : "default";
+    }
+
+    private static String normalizeBackend(String value) {
+        if (value == null) {
+            return null;
+        }
+        String v = value.trim();
+        if (v.length() >= 2 && v.startsWith("\"") && v.endsWith("\"")) {
+            v = v.substring(1, v.length() - 1).trim();
+        }
+        v = v.toLowerCase(Locale.ROOT);
+        return ("default".equals(v) || "opengl".equals(v) || "vulkan".equals(v)) ? v : null;
+    }
+
+    private static int[] parseMcVersion(String version) {
+        if (version == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = MC_VERSION_PATTERN.matcher(version.trim());
+        if (!m.find()) {
+            return null;
+        }
+        try {
+            return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String findArg(String[] args, String name) {
+        if (args == null) {
+            return null;
+        }
+        String value = null;
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (arg == null) {
+                continue;
+            }
+            if (arg.equals("--")) {
+                break;
+            }
+            if (arg.equals(name)) {
+                if (i + 1 < args.length && args[i + 1] != null && !args[i + 1].startsWith("-")) {
+                    value = args[++i];
+                }
+            } else if (arg.startsWith(name + "=")) {
+                value = arg.substring(name.length() + 1);
+            }
+        }
+        return value;
     }
 
     private static boolean isDisabledByEnv() {

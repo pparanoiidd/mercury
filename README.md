@@ -33,6 +33,7 @@ If F3 still shows OpenGL 4.1, search `logs/latest.log` for `[Mercury]`:
 
 - `Current Java runtime blocked loading native libraries` — switch your instance's Java runtime to Mojang's runtime or Azul Zulu.
 - `Existing org.lwjgl.*.libname JVM arguments detected` — remove any manual `-Dorg.lwjgl.*.libname` flags from your launcher's JVM arguments.
+- `Minecraft will render with Vulkan` — on 26.2+, set the in-game **Graphics API** option to **Prefer OpenGL** and restart. (From 26.4, the `Default` is Vulkan.)
 - `Forge's early window already initialized Apple OpenGL` — update Forge to 47.4.12+ (or set `earlyWindowControl = false` in `config/fml.toml`).
 
 Optional environment variables:
