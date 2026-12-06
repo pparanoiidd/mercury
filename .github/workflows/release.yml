@@ -140,15 +140,15 @@ jobs:
           grep -q 'Automatic-Module-Name: dev.mercury.loader' "$verify_dir/META-INF/MANIFEST.MF"
           grep -q 'FMLModType: LIBRARY' "$verify_dir/META-INF/MANIFEST.MF"
 
-          # Verify all 6 dylibs are arm64, signed, and libwinemetalgl does not link OpenGL.framework
-          for lib in libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib; do
+          # Verify all 7 dylibs are arm64, signed, and neither core nor interop links OpenGL.framework
+          for lib in libwinemetalgl.dylib libwmglhost.dylib libmercury_glinterop.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib; do
             f="$verify_dir/natives/macos-arm64/$lib"
             test -f "$f"
             test "$(lipo -archs "$f")" = "arm64"
             codesign --verify "$f"
           done
-          if otool -L "$verify_dir/natives/macos-arm64/libwinemetalgl.dylib" | grep -q OpenGL.framework; then
-            echo "ERROR: libwinemetalgl.dylib links OpenGL.framework" >&2
+          if otool -L "$verify_dir/natives/macos-arm64/libwinemetalgl.dylib" "$verify_dir/natives/macos-arm64/libmercury_glinterop.dylib" | grep -q OpenGL.framework; then
+            echo "ERROR: bundled dylib links OpenGL.framework" >&2
             exit 1
           fi
 

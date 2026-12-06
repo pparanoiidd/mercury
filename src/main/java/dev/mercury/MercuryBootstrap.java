@@ -36,6 +36,7 @@ public final class MercuryBootstrap {
 
     private static final String LIB_CORE = "libwinemetalgl.dylib";
     private static final String LIB_HOST = "libwmglhost.dylib";
+    private static final String LIB_INTEROP = "libmercury_glinterop.dylib";
     private static final String LIB_GLFW = "libglfw.dylib";
     private static final String LIB_GLFW_REAL = "libglfw-real.dylib";
     private static final String LIB_SDL3 = "libSDL3.dylib";
@@ -129,6 +130,13 @@ public final class MercuryBootstrap {
             warn("Current Java runtime blocked loading native libraries (" + e.getMessage() + ").");
             warn("Falling back to Apple OpenGL. Use Mojang's Java runtime or Azul Zulu to enable Mercury.");
             return;
+        }
+
+        // Redirect OpenGL.framework GOT entries in native mod dylibs (e.g. Effekseer) to libwmglhost.
+        try {
+            System.load(cacheDir.resolve(LIB_INTEROP).toAbsolutePath().toString());
+        } catch (UnsatisfiedLinkError e) {
+            warn("Could not load OpenGL.framework interop helper: " + e.getMessage());
         }
 
         applyLwjglLibrary(PROP_OPENGL, "OPENGL_LIBRARY_NAME", hostLib.toString());
@@ -350,6 +358,7 @@ public final class MercuryBootstrap {
         Files.createDirectories(cacheDir);
 
         extractResourceIfNeeded(RESOURCE_BASE + LIB_HOST, cacheDir.resolve(LIB_HOST));
+        extractResourceIfNeeded(RESOURCE_BASE + LIB_INTEROP, cacheDir.resolve(LIB_INTEROP));
         if (useGlfw) {
             extractResourceIfNeeded(RESOURCE_BASE + LIB_GLFW_REAL, cacheDir.resolve(LIB_GLFW_REAL));
             extractResourceIfNeeded(RESOURCE_BASE + LIB_GLFW, cacheDir.resolve(LIB_GLFW));

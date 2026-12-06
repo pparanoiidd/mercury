@@ -149,11 +149,12 @@ EOF
 "$JAR" --create --file "$STAGE_DIR/META-INF/mercury-neoforge-mod.jar" \
     --manifest="$META_JAR_MANIFEST" -C "$META_JAR_STAGE" .
 
-REQUIRED_LIBS="libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib"
+WMGL_LIBS="libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib"
+REQUIRED_LIBS="$WMGL_LIBS libmercury_glinterop.dylib"
 
 if [ -n "${WMGL_DYLIB_DIR:-}" ]; then
     echo "==> Staging prebuilt arm64 dylibs from $WMGL_DYLIB_DIR"
-    for lib in $REQUIRED_LIBS; do
+    for lib in $WMGL_LIBS; do
         src="$WMGL_DYLIB_DIR/$lib"
         if [ ! -f "$src" ]; then
             printf 'ERROR: Missing required library: %s\n' "$src" >&2
@@ -181,7 +182,14 @@ else
         "$WMGL_REPO_DIR/Game Specific Patched Files/Minecraft (Java Edition)/install.sh" "$NATIVES_DIR"
 fi
 
-# Verify all 6 dylibs exist, GLFW exports _glfwGetWindowTitle (3.5.0+), and signatures are valid.
+echo "==> Building OpenGL.framework interop library"
+clang -dynamiclib -arch arm64 -mmacosx-version-min=15.0 -O2 -Wall -Wextra \
+    -o "$NATIVES_DIR/libmercury_glinterop.dylib" \
+    "$SCRIPT_DIR/src/main/native/glinterop.c" \
+    -install_name @loader_path/libmercury_glinterop.dylib \
+    -compatibility_version 1.0.0 -current_version 1.0.0
+
+# Verify all 7 dylibs exist, GLFW exports _glfwGetWindowTitle (3.5.0+), and signatures are valid.
 for lib in $REQUIRED_LIBS; do
     if [ ! -f "$NATIVES_DIR/$lib" ]; then
         printf 'ERROR: Expected staged library missing: %s\n' "$NATIVES_DIR/$lib" >&2
