@@ -4,8 +4,9 @@
 
 Mercury is a mod for Fabric, NeoForge, and Forge that improves performance and shader support on Apple Silicon Macs. It does that by running **OpenGL 4.6 over Metal** via [WineMetalGL](https://github.com/metalsharp/WineMetalGL), replacing Apple's deprecated OpenGL 4.1 driver.
 
-- Completely compatible with Sodium, Iris (shaders), and other rendering mods.
-- Modpack-safe: on Windows, Linux, Intel Macs, or older macOS versions, Mercury just does nothing.
+- Compatible with all mods, including Sodium and Iris/Oculus shaders.
+- Unlocks shader features normally disabled on macOS (such as Complementary's Colored Lighting).
+- Modpack safe: automatically disables itself on unsupported systems and servers.
 
 ## Downloads & Installation
 
@@ -39,6 +40,7 @@ If F3 still shows OpenGL 4.1, search `logs/latest.log` for `[Mercury]`:
 Optional environment variables:
 
 - `MERCURY_DISABLE=1` — temporarily disable Mercury without removing the mod.
+- `MERCURY_KEEP_MAC_OS=1` — keep Iris/Oculus reporting `MC_OS_MAC` to shader packs instead of `MC_OS_WINDOWS`.
 - `WMGLHOST_CORE=/path/to/libwinemetalgl.dylib` — override the bundled WineMetalGL core for testing.
 
 Still running into problems? Open an [issue](https://github.com/pparanoiidd/mercury/issues) with your `logs/latest.log`, the newest log from `~/Library/Logs/WineMetalGL/` (if present), macOS version, and launcher.

@@ -128,8 +128,10 @@ jobs:
 
           unzip -q "$jar" -d "$verify_dir"
 
-          # Verify metadata, NeoForge/Forge service descriptors, icon, and LGPL license bundle
+          # Verify metadata, NeoForge/Forge service descriptors, mixins, icon, and LGPL license bundle
           test -f "$verify_dir/fabric.mod.json"
+          test -f "$verify_dir/mercury.fabric.mixins.json"
+          test -f "$verify_dir/dev/mercury/mixin/MercuryMixinPlugin.class"
           test -f "$verify_dir/assets/mercury/icon.png"
           test -f "$verify_dir/META-INF/LICENSE"
           test -f "$verify_dir/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper"
@@ -142,6 +144,8 @@ jobs:
           grep -q 'Automatic-Module-Name: dev.mercury.loader' "$verify_dir/META-INF/MANIFEST.MF"
           grep -q 'FMLModType: LIBRARY' "$verify_dir/META-INF/MANIFEST.MF"
           test -z "$(find "$verify_dir" -name '.DS_Store')"
+          unzip -Z1 "$verify_dir/META-INF/mercury-neoforge-mod.jar" | grep -q '^dev/mercury/mod/mixin/MercuryMixinPlugin.class$'
+          unzip -Z1 "$verify_dir/META-INF/mercury-forge-mod.jar" | grep -q '^dev/mercury/mod/mixin/MercuryMixinPlugin.class$'
           unzip -Z1 "$verify_dir/META-INF/mercury-forge-mod.jar" | grep -q '^pack\.mcmeta$'
 
           # Verify all 7 dylibs are arm64, signed, and neither core nor interop links OpenGL.framework

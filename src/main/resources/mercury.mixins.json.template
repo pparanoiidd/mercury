@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "${mixin_package}",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "${mixin_package}.MercuryMixinPlugin",
+  "client": [
+    "IrisStandardMacrosMixin",
+    "LegacyIrisStandardMacrosMixin"
+  ]
+}

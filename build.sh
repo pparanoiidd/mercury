@@ -98,7 +98,7 @@ JAR_PATH="$OUT_DIR/mercury-$FINAL_VERSION.jar"
 rm -rf "$STUBS_DIR" "$STAGE_DIR"
 mkdir -p "$STUBS_DIR" "$NATIVES_DIR" "$STAGE_DIR/META-INF/services"
 
-echo "==> Compiling compile-only loader API stubs"
+echo "==> Compiling compile-only loader and Mixin API stubs"
 (cd "$SCRIPT_DIR" && find src/stubs/java -name '*.java' -exec "$JAVAC" --release 17 -d "$STUBS_DIR" {} +)
 
 echo "==> Compiling Java sources (--release 17) using $JAVAC"
@@ -106,6 +106,8 @@ echo "==> Compiling Java sources (--release 17) using $JAVAC"
 
 echo "==> Staging resources, metadata, and service descriptors (version $FINAL_VERSION)"
 sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/fabric.mod.json" > "$STAGE_DIR/fabric.mod.json"
+sed "s/\${mixin_package}/dev.mercury.mixin/g" "$SCRIPT_DIR/src/main/resources/mercury.mixins.json.template" \
+    > "$STAGE_DIR/mercury.fabric.mixins.json"
 cp "$SCRIPT_DIR/src/main/resources/META-INF/services/"* "$STAGE_DIR/META-INF/services/"
 if [ -d "$SCRIPT_DIR/src/main/resources/assets" ]; then
     cp -R "$SCRIPT_DIR/src/main/resources/assets" "$STAGE_DIR/assets"
@@ -113,10 +115,23 @@ fi
 cat "$SCRIPT_DIR/src/main/resources/META-INF/MANIFEST.MF" > "$MANIFEST_FILE"
 printf 'Implementation-Version: %s\n' "$FINAL_VERSION" >> "$MANIFEST_FILE"
 
+# Compile the Iris/Oculus mixin into dev.mercury.mod.mixin for the embedded NeoForge/Forge
+# sub-JARs so module dev.mercury.mod has no JPMS split-package overlap with dev.mercury.loader.
+MOD_MIXIN_SRC="$OUT_DIR/mod-mixin-src/dev/mercury/mod/mixin"
+MOD_MIXIN_CLASSES="$OUT_DIR/mod-mixin-classes"
+rm -rf "$OUT_DIR/mod-mixin-src" "$MOD_MIXIN_CLASSES"
+mkdir -p "$MOD_MIXIN_SRC" "$MOD_MIXIN_CLASSES"
+for src in "$SCRIPT_DIR/src/main/java/dev/mercury/mixin/"*.java; do
+    sed 's/^package dev\.mercury\.mixin;/package dev.mercury.mod.mixin;/' \
+        "$src" > "$MOD_MIXIN_SRC/$(basename "$src")"
+done
+"$JAVAC" --release 17 -cp "$STUBS_DIR" -d "$MOD_MIXIN_CLASSES" "$MOD_MIXIN_SRC/"*.java
+
 build_mod_subjar() {
     loader=$1
     toml_name=$2
-    add_pack_mcmeta=${3:-0}
+    extra_manifest=${3:-}
+    add_pack_mcmeta=${4:-0}
     sub_stage="$OUT_DIR/${loader}-meta-stage"
     sub_manifest="$OUT_DIR/${loader}-META-MANIFEST.MF"
 
@@ -124,7 +139,10 @@ build_mod_subjar() {
     mkdir -p "$sub_stage/META-INF"
     sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/META-INF/${toml_name}.template" \
         > "$sub_stage/META-INF/$toml_name"
+    sed "s/\${mixin_package}/dev.mercury.mod.mixin/g" "$SCRIPT_DIR/src/main/resources/mercury.mixins.json.template" \
+        > "$sub_stage/mercury.mixins.json"
     cp "$SCRIPT_DIR/src/main/resources/assets/mercury/icon.png" "$sub_stage/mercury-icon.png"
+    cp -R "$MOD_MIXIN_CLASSES/dev" "$sub_stage/dev"
     if [ "$add_pack_mcmeta" = "1" ]; then
         printf '{\n  "pack": {\n    "description": "Mercury",\n    "pack_format": 15\n  }\n}\n' \
             > "$sub_stage/pack.mcmeta"
@@ -133,13 +151,16 @@ build_mod_subjar() {
         printf 'Manifest-Version: 1.0\n'
         printf 'Automatic-Module-Name: dev.mercury.mod\n'
         printf 'Implementation-Version: %s\n' "$FINAL_VERSION"
+        if [ -n "$extra_manifest" ]; then
+            printf '%s\n' "$extra_manifest"
+        fi
     } > "$sub_manifest"
     "$JAR" --create --file "$STAGE_DIR/META-INF/mercury-${loader}-mod.jar" \
         --manifest="$sub_manifest" -C "$sub_stage" .
 }
 
 build_mod_subjar neoforge neoforge.mods.toml
-build_mod_subjar forge mods.toml 1
+build_mod_subjar forge mods.toml "MixinConfigs: mercury.mixins.json" 1
 
 WMGL_LIBS="libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib"
 REQUIRED_LIBS="$WMGL_LIBS libmercury_glinterop.dylib"

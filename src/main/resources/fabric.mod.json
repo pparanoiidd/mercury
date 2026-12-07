@@ -16,6 +16,7 @@
   "entrypoints": {
     "preLaunch": ["dev.mercury.fabric.MercuryFabric"]
   },
+  "mixins": ["mercury.fabric.mixins.json"],
   "depends": {
     "fabricloader": ">=0.14.0",
     "java": ">=17"
