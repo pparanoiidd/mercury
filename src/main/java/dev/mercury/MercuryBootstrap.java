@@ -12,6 +12,7 @@ import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -25,7 +26,7 @@ import java.util.stream.Stream;
  * Loader-agnostic bootstrap that stages WineMetalGL's native arm64 macOS libraries
  * and configures LWJGL before OpenGL, GLFW, or SDL3 initialize.
  *
- * Uses only standard JDK APIs so a single JAR works cleanly across Fabric and NeoForge.
+ * Uses only standard JDK APIs so a single JAR works cleanly across Fabric, NeoForge, and Forge.
  */
 public final class MercuryBootstrap {
     private static final String LOG_PREFIX = "[Mercury] ";
@@ -103,9 +104,12 @@ public final class MercuryBootstrap {
         }
 
         // Minecraft windows via GLFW up to 26.2 and SDL3 from 26.3. LWJGL 3.4.1 (26.2) also ships
-        // lwjgl-sdl, which vanilla never uses, so only shim SDL3 when GLFW is absent.
-        boolean useGlfw = hasClasspathResource("org/lwjgl/glfw/GLFW.class");
-        boolean useSdl3 = !useGlfw && hasClasspathResource("org/lwjgl/sdl/SDLVideo.class");
+        // lwjgl-sdl, which vanilla never uses, while 26.3+ could still have lwjgl-glfw pulled in by a mod.
+        boolean hasGlfw = hasClasspathResource("org/lwjgl/glfw/GLFW.class");
+        boolean hasSdl3 = hasClasspathResource("org/lwjgl/sdl/SDLVideo.class");
+        boolean preferSdl3 = isAtLeastMcVersion(mcVersion, 26, 3);
+        boolean useSdl3 = hasSdl3 && (preferSdl3 || !hasGlfw);
+        boolean useGlfw = hasGlfw && !useSdl3;
         if (!useGlfw && !useSdl3) {
             warn("Neither LWJGL GLFW nor LWJGL SDL3 found on classpath; skipping.");
             return;
@@ -206,6 +210,11 @@ public final class MercuryBootstrap {
         }
         v = v.toLowerCase(Locale.ROOT);
         return ("default".equals(v) || "opengl".equals(v) || "vulkan".equals(v)) ? v : null;
+    }
+
+    private static boolean isAtLeastMcVersion(String version, int minMajor, int minMinor) {
+        int[] v = parseMcVersion(version);
+        return v != null && (v[0] > minMajor || (v[0] == minMajor && v[1] >= minMinor));
     }
 
     private static int[] parseMcVersion(String version) {
@@ -425,6 +434,51 @@ public final class MercuryBootstrap {
         for (Path p : paths) {
             Files.deleteIfExists(p);
         }
+    }
+
+    public static Path stageEmbeddedModJar(String resourcePath, String filePrefix) throws IOException {
+        try (InputStream in = openResource(resourcePath)) {
+            if (in == null) {
+                return null;
+            }
+            Path metaDir = resolveMetaDir();
+            Files.createDirectories(metaDir);
+
+            Package pkg = MercuryBootstrap.class.getPackage();
+            String rawVersion = pkg != null ? pkg.getImplementationVersion() : null;
+            String safeVersion = isNonBlank(rawVersion)
+                ? rawVersion.replaceAll("[^A-Za-z0-9._+-]", "_")
+                : "dev";
+
+            Path target = metaDir.resolve(filePrefix + "-" + safeVersion + ".jar");
+            byte[] bytes = in.readAllBytes();
+            if (Files.isRegularFile(target) && Files.size(target) == bytes.length
+                && Arrays.equals(Files.readAllBytes(target), bytes)) {
+                return target;
+            }
+
+            Path tmp = metaDir.resolve(filePrefix + "-" + safeVersion + "." + ProcessHandle.current().pid() + ".tmp");
+            try {
+                Files.write(tmp, bytes);
+                try {
+                    Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException atomicUnsupported) {
+                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+            return target;
+        }
+    }
+
+    private static Path resolveMetaDir() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String home = System.getProperty("user.home", "");
+        if (os.contains("mac") && !home.isEmpty()) {
+            return Path.of(home, "Library", "Caches", "Mercury", "meta");
+        }
+        return Path.of(System.getProperty("java.io.tmpdir", "."), "mercury-meta");
     }
 
     private static Path resolveCacheRoot(Path fallbackCacheDir) {

@@ -9,12 +9,12 @@ on:
       wmgl_ref:
         description: 'WineMetalGL git tag or ref to build from'
         required: true
-        default: 'winemetalgl-4.5.0'
+        default: 'winemetalgl-4.6.0'
         type: string
       mod_version:
         description: 'Mercury base version (used for manual builds)'
         required: true
-        default: '0.2.0'
+        default: '0.3.0'
         type: string
 
 permissions:
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  WMGL_DEFAULT_REF: winemetalgl-4.5.0
+  WMGL_DEFAULT_REF: winemetalgl-4.6.0
   LWJGL_GLFW_VERSION: 3.4.1
   LWJGL_GLFW_SHA256: 3a07ecaf898077ddc12bd77d1ab681f1ea368a0cb28e8ac6dd12596dfafb96ac
   LWJGL_SDL_VERSION: 3.4.3
@@ -131,14 +131,18 @@ jobs:
           # Verify metadata, NeoForge/Forge service descriptors, icon, and LGPL license bundle
           test -f "$verify_dir/fabric.mod.json"
           test -f "$verify_dir/assets/mercury/icon.png"
+          test -f "$verify_dir/META-INF/LICENSE"
           test -f "$verify_dir/META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper"
           test -f "$verify_dir/META-INF/services/net.neoforged.neoforgespi.locating.IModFileCandidateLocator"
           test -f "$verify_dir/META-INF/mercury-neoforge-mod.jar"
+          test -f "$verify_dir/META-INF/mercury-forge-mod.jar"
           test -f "$verify_dir/META-INF/services/net.minecraftforge.fml.loading.ImmediateWindowProvider"
           test -f "$verify_dir/META-INF/services/net.minecraftforge.forgespi.locating.IModLocator"
           test -f "$verify_dir/META-INF/licenses/winemetalgl/LICENSE"
           grep -q 'Automatic-Module-Name: dev.mercury.loader' "$verify_dir/META-INF/MANIFEST.MF"
           grep -q 'FMLModType: LIBRARY' "$verify_dir/META-INF/MANIFEST.MF"
+          test -z "$(find "$verify_dir" -name '.DS_Store')"
+          unzip -Z1 "$verify_dir/META-INF/mercury-forge-mod.jar" | grep -q '^pack\.mcmeta$'
 
           # Verify all 7 dylibs are arm64, signed, and neither core nor interop links OpenGL.framework
           for lib in libwinemetalgl.dylib libwmglhost.dylib libmercury_glinterop.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib; do
@@ -182,7 +186,7 @@ jobs:
 
           ### Requirements
           - Apple Silicon Mac on macOS 15.0+
-          - Mojang's Java runtime (default in Prism Launcher / Official Launcher) or Azul Zulu (default in Modrinth App)
+          - Java 17+
           - Fabric (1.19+ / 26.x+, Loader ≥ 0.14.0), NeoForge (1.21.1+ / 26.x+), or Forge (1.18.2–1.20.1; 1.20.1 requires 47.4.12+)
           EOF
 

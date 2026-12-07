@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds the single universal Mercury mod JAR (Fabric + NeoForge, no Gradle required).
+# Builds the single universal Mercury mod JAR (Fabric + NeoForge + Forge, no Gradle required).
 #
 # By default, builds the arm64 WineMetalGL core and GLFW/SDL3 glue directly from
 # WMGL_REPO_DIR into ./build/.
 #
 # Environment overrides:
-#   MOD_VERSION        Mod base version (default: 0.2.0)
+#   MOD_VERSION        Mod base version (default: 0.3.0)
 #   VERSION            Full mod version string (default: <MOD_VERSION>+wmgl<WMGL_VERSION>)
 #   WMGL_REPO_DIR      WineMetalGL source checkout (default: $HOME/Documents/Dev/WineMetalGL)
 #   WMGL_DYLIB_DIR     Optional: skip building from source and package prebuilt dylibs from this dir
@@ -16,7 +16,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-MOD_VERSION=${MOD_VERSION:-0.2.0}
+MOD_VERSION=${MOD_VERSION:-0.3.0}
 WMGL_REPO_DIR=${WMGL_REPO_DIR:-"$HOME/Documents/Dev/WineMetalGL"}
 PRISM_DIR="$HOME/Library/Application Support/PrismLauncher"
 MC_DIR="$HOME/Library/Application Support/minecraft"
@@ -99,30 +99,10 @@ rm -rf "$STUBS_DIR" "$STAGE_DIR"
 mkdir -p "$STUBS_DIR" "$NATIVES_DIR" "$STAGE_DIR/META-INF/services"
 
 echo "==> Compiling compile-only loader API stubs"
-"$JAVAC" \
-    --release 17 \
-    -d "$STUBS_DIR" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/ILaunchContext.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/earlywindow/GraphicsBootstrapper.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/IModFileCandidateLocator.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/IDiscoveryPipeline.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/ModFileDiscoveryAttributes.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/neoforged/neoforgespi/locating/IncompatibleFileReporting.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/fml/loading/ImmediateWindowProvider.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModFile.java" \
-    "$SCRIPT_DIR/src/stubs/java/net/minecraftforge/forgespi/locating/IModLocator.java"
+(cd "$SCRIPT_DIR" && find src/stubs/java -name '*.java' -exec "$JAVAC" --release 17 -d "$STUBS_DIR" {} +)
 
 echo "==> Compiling Java sources (--release 17) using $JAVAC"
-"$JAVAC" \
-    --release 17 \
-    -cp "$FABRIC_JAR:$STUBS_DIR" \
-    -d "$STAGE_DIR" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/MercuryBootstrap.java" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/fabric/MercuryFabric.java" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/neoforge/MercuryNeoForge.java" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/neoforge/MercuryNeoForgeLocator.java" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/forge/MercuryForgeEarlyWindow.java" \
-    "$SCRIPT_DIR/src/main/java/dev/mercury/forge/MercuryForgeLocator.java"
+(cd "$SCRIPT_DIR" && find src/main/java -name '*.java' -exec "$JAVAC" --release 17 -cp "$FABRIC_JAR:$STUBS_DIR" -d "$STAGE_DIR" {} +)
 
 echo "==> Staging resources, metadata, and service descriptors (version $FINAL_VERSION)"
 sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/fabric.mod.json" > "$STAGE_DIR/fabric.mod.json"
@@ -133,21 +113,33 @@ fi
 cat "$SCRIPT_DIR/src/main/resources/META-INF/MANIFEST.MF" > "$MANIFEST_FILE"
 printf 'Implementation-Version: %s\n' "$FINAL_VERSION" >> "$MANIFEST_FILE"
 
-# Build metadata-only sub-JAR so Mercury and its icon appear in NeoForge's in-game Mods screen.
-META_JAR_STAGE="$OUT_DIR/neoforge-meta-stage"
-META_JAR_MANIFEST="$OUT_DIR/NEOFORGE-META-MANIFEST.MF"
-rm -rf "$META_JAR_STAGE"
-mkdir -p "$META_JAR_STAGE/META-INF"
-sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/META-INF/neoforge.mods.toml.template" \
-    > "$META_JAR_STAGE/META-INF/neoforge.mods.toml"
-cp "$SCRIPT_DIR/src/main/resources/assets/mercury/icon.png" "$META_JAR_STAGE/mercury-icon.png"
-cat > "$META_JAR_MANIFEST" <<EOF
-Manifest-Version: 1.0
-Automatic-Module-Name: dev.mercury.mod
-Implementation-Version: $FINAL_VERSION
-EOF
-"$JAR" --create --file "$STAGE_DIR/META-INF/mercury-neoforge-mod.jar" \
-    --manifest="$META_JAR_MANIFEST" -C "$META_JAR_STAGE" .
+build_mod_subjar() {
+    loader=$1
+    toml_name=$2
+    add_pack_mcmeta=${3:-0}
+    sub_stage="$OUT_DIR/${loader}-meta-stage"
+    sub_manifest="$OUT_DIR/${loader}-META-MANIFEST.MF"
+
+    rm -rf "$sub_stage"
+    mkdir -p "$sub_stage/META-INF"
+    sed "s/\${version}/$FINAL_VERSION/g" "$SCRIPT_DIR/src/main/resources/META-INF/${toml_name}.template" \
+        > "$sub_stage/META-INF/$toml_name"
+    cp "$SCRIPT_DIR/src/main/resources/assets/mercury/icon.png" "$sub_stage/mercury-icon.png"
+    if [ "$add_pack_mcmeta" = "1" ]; then
+        printf '{\n  "pack": {\n    "description": "Mercury",\n    "pack_format": 15\n  }\n}\n' \
+            > "$sub_stage/pack.mcmeta"
+    fi
+    {
+        printf 'Manifest-Version: 1.0\n'
+        printf 'Automatic-Module-Name: dev.mercury.mod\n'
+        printf 'Implementation-Version: %s\n' "$FINAL_VERSION"
+    } > "$sub_manifest"
+    "$JAR" --create --file "$STAGE_DIR/META-INF/mercury-${loader}-mod.jar" \
+        --manifest="$sub_manifest" -C "$sub_stage" .
+}
+
+build_mod_subjar neoforge neoforge.mods.toml
+build_mod_subjar forge mods.toml 1
 
 WMGL_LIBS="libwinemetalgl.dylib libwmglhost.dylib libglfw.dylib libglfw-real.dylib libSDL3.dylib libSDL3-real.dylib"
 REQUIRED_LIBS="$WMGL_LIBS libmercury_glinterop.dylib"
@@ -178,8 +170,9 @@ else
         exit 1
     fi
     echo "==> Building Minecraft GLFW & SDL3 glue directly into $NATIVES_DIR"
-    LWJGL_GLFW_JAR="$GLFW_JAR" LWJGL_SDL_JAR="$SDL_JAR" \
+    JAVA_HOME="$(dirname "$JDK_BIN")" LWJGL_GLFW_JAR="$GLFW_JAR" LWJGL_SDL_JAR="$SDL_JAR" \
         "$WMGL_REPO_DIR/Game Specific Patched Files/Minecraft (Java Edition)/install.sh" "$NATIVES_DIR"
+    rm -f "$NATIVES_DIR/wmgl-shader-os.jar"
 fi
 
 echo "==> Building OpenGL.framework interop library"
@@ -213,7 +206,10 @@ FINGERPRINT=$( (cd "$NATIVES_DIR" && shasum -a 256 $REQUIRED_LIBS) | shasum -a 2
 printf '%s\n' "$FINGERPRINT" > "$NATIVES_DIR/fingerprint.txt"
 echo "==> Native bundle fingerprint: $FINGERPRINT"
 
-# Include LGPL-3.0-or-later and third-party license notices from WineMetalGL.
+# Include LGPL-3.0-or-later and third-party license notices.
+if [ -f "$SCRIPT_DIR/LICENSE" ]; then
+    cp "$SCRIPT_DIR/LICENSE" "$STAGE_DIR/META-INF/LICENSE"
+fi
 if [ -f "$WMGL_REPO_DIR/LICENSE" ]; then
     mkdir -p "$STAGE_DIR/META-INF/licenses/winemetalgl"
     cp "$WMGL_REPO_DIR/LICENSE" "$STAGE_DIR/META-INF/licenses/winemetalgl/LICENSE"
@@ -221,6 +217,8 @@ if [ -f "$WMGL_REPO_DIR/LICENSE" ]; then
         cp -R "$WMGL_REPO_DIR/LICENSES" "$STAGE_DIR/META-INF/licenses/winemetalgl/LICENSES"
     fi
 fi
+
+find "$STAGE_DIR" -name '.DS_Store' -delete
 
 echo "==> Packaging $JAR_PATH"
 rm -f "$JAR_PATH"

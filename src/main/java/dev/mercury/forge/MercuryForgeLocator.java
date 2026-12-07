@@ -1,39 +1,46 @@
 package dev.mercury.forge;
 
 import dev.mercury.MercuryBootstrap;
-import net.minecraftforge.forgespi.locating.IModFile;
-import net.minecraftforge.forgespi.locating.IModLocator;
+import net.minecraftforge.fml.loading.moddiscovery.AbstractJarFileModLocator;
 
 import java.nio.file.Path;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * Forge IModLocator hook (1.18.2 through 1.20.1).
  *
- * - On Forge 1.18.2 / 1.19.2 (before fmlearlydisplay existed), this runs well before
- *   Minecraft initializes LWJGL/OpenGL, enabling WineMetalGL cleanly.
+ * - On Forge 1.18.2 / 1.19.2 (before fmlearlydisplay existed), initArguments runs well
+ *   before Minecraft initializes LWJGL/OpenGL, enabling WineMetalGL cleanly.
  * - On Forge 1.20.1 (47.4.12+), {@link MercuryForgeEarlyWindow} already initializes
- *   Mercury before Forge opens its early splash window, making this a no-op.
+ *   Mercury before Forge opens its early splash window, making initArguments a no-op.
  * - On Forge 1.20.1 (< 47.4.12) with earlyWindowControl=true, Forge has already loaded
  *   Apple OpenGL, so this logs a clear warning instead of a misleading success message.
+ * - scanCandidates exposes Mercury's embedded Forge sub-JAR so Mercury (with its icon
+ *   and Iris/Oculus mixin) appears in Forge's in-game Mods screen.
  */
-public final class MercuryForgeLocator implements IModLocator {
+public final class MercuryForgeLocator extends AbstractJarFileModLocator {
+    private static final String EMBEDDED_MOD_JAR = "META-INF/mercury-forge-mod.jar";
+
     @Override
     public String name() {
         return "mercury";
     }
 
     @Override
-    @SuppressWarnings("rawtypes")
-    public List scanMods() {
-        return Collections.emptyList();
-    }
-
-    @Override
-    public void scanFile(IModFile modFile, Consumer<Path> pathConsumer) {
+    public Stream<Path> scanCandidates() {
+        if (!MercuryBootstrap.hasWindowingBackend()) {
+            return Stream.empty();
+        }
+        try {
+            Path staged = MercuryBootstrap.stageEmbeddedModJar(EMBEDDED_MOD_JAR, "mercury-forge-mod");
+            if (staged != null) {
+                return Stream.of(staged);
+            }
+        } catch (Throwable t) {
+            MercuryBootstrap.warn("Failed to register Forge mod metadata: " + t.getMessage());
+        }
+        return Stream.empty();
     }
 
     @Override
@@ -51,11 +58,6 @@ public final class MercuryForgeLocator implements IModLocator {
             return;
         }
         MercuryBootstrap.initialize("Forge", Path.of(".mercury-cache"));
-    }
-
-    @Override
-    public boolean isValid(IModFile modFile) {
-        return false;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

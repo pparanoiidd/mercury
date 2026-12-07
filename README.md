@@ -41,7 +41,7 @@ Optional environment variables:
 - `MERCURY_DISABLE=1` — temporarily disable Mercury without removing the mod.
 - `WMGLHOST_CORE=/path/to/libwinemetalgl.dylib` — override the bundled WineMetalGL core for testing.
 
-Still running into problems? Open an [issue](https://github.com/pparanoiidd/mercury/issues) with your `logs/latest.log`, macOS version, and launcher.
+Still running into problems? Open an [issue](https://github.com/pparanoiidd/mercury/issues) with your `logs/latest.log`, the newest log from `~/Library/Logs/WineMetalGL/` (if present), macOS version, and launcher.
 
 ## Building from Source
 
