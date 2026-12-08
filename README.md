@@ -2,13 +2,15 @@
 
 # Mercury
 
-A Minecraft mod for better performance and shader support on Apple Silicon Macs.
+A Minecraft mod for better performance and shader support on **Apple Silicon Macs**.
 
 Mercury replaces Apple's deprecated OpenGL 4.1 driver with **OpenGL 4.6 over Metal**, using [WineMetalGL](https://github.com/metalsharp/WineMetalGL).
 
-- Works with all mods, including Sodium and Iris/Oculus shaders.
+- Compatible with all mods, including Sodium and Iris/Oculus shaders.
 - Unlocks shader features normally disabled on macOS, like Complementary's Colored Lighting.
-- Modpack safe: stays inactive on unsupported systems, servers, or when vulkan is enabled.
+- Modpack safe: stays inactive on unsupported systems, servers, or when Vulkan is enabled.
+
+![Mercury 1080p benchmark on Apple M3 Pro](docs/benchmark.jpg)
 
 ## Installation
 
@@ -81,6 +83,6 @@ Official releases are built reproducibly by [GitHub Actions](.github/workflows/r
 
 ## Credits & license
 
-Mercury is [LGPL-3.0-or-later](LICENSE). It bundles [WineMetalGL](https://github.com/metalsharp/WineMetalGL) (LGPL-3.0-or-later) and LWJGL's GLFW and SDL3 natives (zlib).
+Mercury is [LGPL-3.0-or-later](LICENSE). It bundles [WineMetalGL](https://github.com/metalsharp/WineMetalGL) (LGPL-3.0-or-later) and LWJGL's GLFW and SDL3 natives (BSD-3-Clause / zlib).
 
 Huge thanks to [aaf2tbz](https://github.com/aaf2tbz) for their work on WineMetalGL ❤️
