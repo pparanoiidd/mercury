@@ -9,7 +9,7 @@ on:
       wmgl_ref:
         description: 'WineMetalGL git tag or ref to build from'
         required: true
-        default: 'winemetalgl-4.6.0'
+        default: 'cf1bf54248028e39c1bf6c2d7732296d5321f8b5'
         type: string
       mod_version:
         description: 'Mercury base version (used for manual builds)'
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  WMGL_DEFAULT_REF: winemetalgl-4.6.0
+  WMGL_DEFAULT_REF: cf1bf54248028e39c1bf6c2d7732296d5321f8b5
   LWJGL_GLFW_VERSION: 3.4.1
   LWJGL_GLFW_SHA256: 3a07ecaf898077ddc12bd77d1ab681f1ea368a0cb28e8ac6dd12596dfafb96ac
   LWJGL_SDL_VERSION: 3.4.3
@@ -179,12 +179,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          wmgl_commit=$(git -C _deps/WineMetalGL rev-parse --short HEAD)
+          wmgl_full_commit=$(git -C _deps/WineMetalGL rev-parse HEAD)
+          wmgl_short_commit=$(git -C _deps/WineMetalGL rev-parse --short HEAD)
+          wmgl_ref="${{ steps.meta.outputs.wmgl_ref }}"
+          if [[ "$wmgl_ref" == "$wmgl_full_commit" ]]; then
+            wmgl_desc="[\`${wmgl_short_commit}\`](https://github.com/metalsharp/WineMetalGL/commit/${wmgl_full_commit})"
+          else
+            wmgl_desc="\`${wmgl_ref}\` ([\`${wmgl_short_commit}\`](https://github.com/metalsharp/WineMetalGL/commit/${wmgl_full_commit}))"
+          fi
           cat > build/RELEASE_NOTES.md <<EOF
           Universal **Fabric + NeoForge + Forge** JAR for Apple Silicon Macs (macOS 15+).
 
           ### Provenance
-          - **WineMetalGL:** \`${{ steps.meta.outputs.wmgl_ref }}\` (\`${wmgl_commit}\`) from [metalsharp/WineMetalGL](https://github.com/metalsharp/WineMetalGL)
+          - **WineMetalGL:** ${wmgl_desc} from [metalsharp/WineMetalGL](https://github.com/metalsharp/WineMetalGL)
           - **LWJGL GLFW natives:** \`${LWJGL_GLFW_VERSION}\` (macOS arm64, GLFW 3.5.0)
           - **LWJGL SDL3 natives:** \`${LWJGL_SDL_VERSION}\` (macOS arm64)
 
