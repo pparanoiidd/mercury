@@ -40,7 +40,7 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Check out Mercury
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve WineMetalGL ref and Mercury version
         id: meta
@@ -65,14 +65,14 @@ jobs:
           fi
 
       - name: Check out pinned WineMetalGL (${{ steps.meta.outputs.wmgl_ref }})
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: metalsharp/WineMetalGL
           ref: ${{ steps.meta.outputs.wmgl_ref }}
           path: _deps/WineMetalGL
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -165,7 +165,7 @@ jobs:
           cat build/SHA256SUMS
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mercury-${{ steps.meta.outputs.wmgl_ref }}
           path: |
