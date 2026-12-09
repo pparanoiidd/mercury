@@ -14,7 +14,7 @@ logoBlur = false
 authors = "pparanoiidd"
 credits = "aaf2tbz (WineMetalGL)"
 description = '''
-Improves performance and shader support on Apple Silicon Macs.
+Improves performance and shader support on macOS.
 '''
 
 [[mixins]]

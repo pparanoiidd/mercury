@@ -1,28 +1,35 @@
-<img src="src/main/resources/assets/mercury/icon.png" alt="Mercury" width="128">
+# <img src="src/main/resources/assets/mercury/icon.png" width="44" height="44" align="absmiddle" alt=""> Mercury
 
-# Mercury
+**Mercury** is a client-side performance mod that makes the game run much faster on macOS, and gets shader packs working like they do on Windows.
 
-A Minecraft mod for better performance and shader support on **Apple Silicon Macs**.
+![Sodium vs Sodium + Mercury: 212 FPS vs 785 FPS on an Apple M3 Pro](docs/page/performance_f3.jpg)
+_Same settings, both using sodium._
 
-Mercury replaces Apple's deprecated OpenGL 4.1 driver with **OpenGL 4.6 over Metal**, using [WineMetalGL](https://github.com/metalsharp/WineMetalGL).
+It works by swapping Apple's OpenGL 4.1 driver (from 2010, deprecated in 2018) for OpenGL 4.6 running on top of Metal, using [WineMetalGL](https://github.com/metalsharp/WineMetalGL). One .jar covers Fabric, NeoForge and Forge, all versions since 1.18.2.
 
-- Compatible with all mods, including Sodium, Distant Horizons and Iris/Oculus shaders.
-- Unlocks shader features normally disabled on macOS, like Complementary's Colored Lighting.
-- Modpack safe: stays inactive on unsupported systems, servers, or when Vulkan is enabled.
+- Works alongside Sodium, Iris, Distant Horizons/Voxy and all other mods.
+- Turns on shader features that are normally off on macOS, like Complementary's coloured lighting, and fixes packs that crash Apple's driver, like Solas.
+- Safe in modpacks: it does nothing on other platforms, on servers, or when Minecraft is using Vulkan.
 
-![Mercury 1080p benchmark on Apple M3 Pro](docs/benchmark.jpg)
+## Shaders
+
+![Complementary's coloured lighting, without and with Mercury](docs/page/shaders_colored_lighting.jpg)
+
+![Solas crashing on Apple's OpenGL, and running with Mercury](docs/page/shaders_solas.jpg)
 
 ## Installation
 
-1. Download the latest `.jar` from [Releases](https://github.com/pparanoiidd/mercury/releases).
-2. Drop it into your instance's `mods` folder and launch.
+Install Mercury from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mercury-mac) through your launcher, or install it manually:
 
-To check it's working, open **F3** and look for `4.6.0 WineMetalGL` instead of `4.1 Metal`.
+1. Download the latest `.jar` from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mercury-mac) or [GitHub Releases](https://github.com/pparanoiidd/mercury/releases).
+2. Put it in your instance's `mods` folder and launch the game.
 
-## Requirements
+To check it's working, press **F3** and look at the GPU Driver line on the right. It should say `4.6.0 WineMetalGL` instead of `4.1 Metal`.
 
-- Apple Silicon Mac on macOS 15.0 or newer
-- Java 17+ (all standard JDKs and default launcher runtimes work)
+### Requirements
+
+- Apple Silicon Mac (M1 or newer) on macOS 15.0 or newer
+- Java 17+ (any standard JDK or launcher-bundled runtime)
 
 | Loader       | Minecraft       | Notes                    |
 | ------------ | --------------- | ------------------------ |
@@ -30,9 +37,11 @@ To check it's working, open **F3** and look for `4.6.0 WineMetalGL` instead of `
 | **NeoForge** | 1.21.1 – 26.x+  | —                        |
 | **Forge**    | 1.18.2 – 1.20.1 | Forge 47.4.12+ on 1.20.1 |
 
+> **Modrinth Sandbox:** Mercury doesn't work inside the sandbox until they fix [modrinth/code#8556](https://github.com/modrinth/code/issues/8556).
+
 ## Troubleshooting
 
-If F3 still shows OpenGL 4.1, search `logs/latest.log` for `[Mercury]`:
+If F3 still shows `4.1 Metal`, search `logs/latest.log` for `[Mercury]`:
 
 | Log message                                             | Fix                                                                                                |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -41,15 +50,18 @@ If F3 still shows OpenGL 4.1, search `logs/latest.log` for `[Mercury]`:
 | `Minecraft will render with Vulkan`                     | On 26.2+, set **Graphics API** to **Prefer OpenGL** and restart (Vulkan is the default from 26.4). |
 | `Forge's early window already initialized Apple OpenGL` | Update Forge to 47.4.12+, or set `earlyWindowControl = false` in `config/fml.toml`.                |
 
-Still stuck? [Open an issue](https://github.com/pparanoiidd/mercury/issues) with your `logs/latest.log`, the newest log in `~/Library/Logs/WineMetalGL/` (if any), your macOS version, and launcher.
+Still stuck? [Open an issue](https://github.com/pparanoiidd/mercury/issues) with your `logs/latest.log`, the newest log in `~/Library/Logs/WineMetalGL/` (if any), your macOS version and your launcher.
 
-### Environment variables
+<details>
+<summary>Environment variables</summary>
 
 | Variable                | Effect                                                         |
 | ----------------------- | -------------------------------------------------------------- |
 | `MERCURY_DISABLE=1`     | Disable Mercury without removing it.                           |
 | `MERCURY_KEEP_MAC_OS=1` | Report `MC_OS_MAC` to shader packs instead of `MC_OS_WINDOWS`. |
 | `WMGLHOST_CORE=<path>`  | Use a different `libwinemetalgl.dylib` (for testing).          |
+
+</details>
 
 ## Building from source
 
@@ -79,7 +91,7 @@ This builds Mercury and WineMetalGL's arm64 core, and writes `build/mercury-<ver
 
 </details>
 
-Official releases are built reproducibly by [GitHub Actions](.github/workflows/release.yml) on a clean `macos-15` runner from pinned WineMetalGL commits and SHA-256-verified dependencies.
+Official releases are built by [GitHub Actions](.github/workflows/release.yml) on a clean `macos-15` runner, from pinned WineMetalGL commits and SHA-256-verified dependencies.
 
 ## Credits & license
 

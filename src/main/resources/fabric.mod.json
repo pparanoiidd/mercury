@@ -3,7 +3,7 @@
   "id": "mercury",
   "version": "${version}",
   "name": "Mercury",
-  "description": "Improves performance and shader support on Apple Silicon Macs",
+  "description": "Improves performance and shader support on macOS",
   "authors": ["pparanoiidd"],
   "contact": {
     "homepage": "https://github.com/pparanoiidd/mercury",
