@@ -204,5 +204,6 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             "${{ steps.build.outputs.jar_path }}" \
             build/SHA256SUMS \
+            --draft \
             --title "Mercury ${GITHUB_REF_NAME}" \
             --notes-file build/RELEASE_NOTES.md
