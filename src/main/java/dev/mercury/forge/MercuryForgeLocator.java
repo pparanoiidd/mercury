@@ -29,7 +29,7 @@ public final class MercuryForgeLocator extends AbstractJarFileModLocator {
 
     @Override
     public Stream<Path> scanCandidates() {
-        if (!MercuryBootstrap.hasWindowingBackend()) {
+        if (!MercuryBootstrap.isSupportedPlatform() || !MercuryBootstrap.hasWindowingBackend()) {
             return Stream.empty();
         }
         try {
@@ -38,7 +38,7 @@ public final class MercuryForgeLocator extends AbstractJarFileModLocator {
                 return Stream.of(staged);
             }
         } catch (Throwable t) {
-            MercuryBootstrap.warn("Failed to register Forge mod metadata: " + t.getMessage());
+            MercuryBootstrap.warn("Failed to register Forge mod metadata: " + t);
         }
         return Stream.empty();
     }

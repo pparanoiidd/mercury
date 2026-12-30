@@ -21,7 +21,7 @@ public final class MercuryNeoForgeLocator implements IModFileCandidateLocator {
 
     @Override
     public void findCandidates(ILaunchContext context, IDiscoveryPipeline pipeline) {
-        if (!MercuryBootstrap.hasWindowingBackend()) {
+        if (!MercuryBootstrap.isSupportedPlatform() || !MercuryBootstrap.hasWindowingBackend()) {
             return;
         }
         try {
@@ -34,7 +34,7 @@ public final class MercuryNeoForgeLocator implements IModFileCandidateLocator {
                 );
             }
         } catch (Throwable t) {
-            MercuryBootstrap.warn("Failed to register NeoForge mod metadata: " + t.getMessage());
+            MercuryBootstrap.warn("Failed to register NeoForge mod metadata: " + t);
         }
     }
 

@@ -223,9 +223,11 @@ for lib in $REQUIRED_LIBS; do
     codesign --verify "$NATIVES_DIR/$lib"
 done
 
-# Compute deterministic content fingerprint for the runtime cache directory.
-FINGERPRINT=$( (cd "$NATIVES_DIR" && shasum -a 256 $REQUIRED_LIBS) | shasum -a 256 | awk '{print substr($1, 1, 16)}' )
+# Compute per-file SHA-256 checksums and deterministic content fingerprint for the runtime cache directory.
+(cd "$NATIVES_DIR" && shasum -a 256 $REQUIRED_LIBS) > "$NATIVES_DIR/checksums.txt"
+FINGERPRINT=$(shasum -a 256 < "$NATIVES_DIR/checksums.txt" | awk '{print substr($1, 1, 16)}')
 printf '%s\n' "$FINGERPRINT" > "$NATIVES_DIR/fingerprint.txt"
+printf '%s\n' "$FINAL_VERSION" > "$NATIVES_DIR/version.txt"
 echo "==> Native bundle fingerprint: $FINGERPRINT"
 
 # Include LGPL-3.0-or-later and third-party license notices.
